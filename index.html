@@ -1246,32 +1246,36 @@
       }
     }
 
-    // Exportar calendario
-    function exportCalendar() {
-      try {
-        const data = {
-          events: events,
-          exportDate: new Date().toISOString(),
-          version: '1.0'
-        };
-        
-        const jsonString = JSON.stringify(data, null, 2);
-        const blob = new Blob([jsonString], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `calendario_${new Date().toISOString().split('T')[0]}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        
-        showNotification('📤 Calendario exportado correctamente', 'success');
-      } catch (error) {
-        showNotification('Error al exportar el calendario', 'error');
-      }
-    }
+    // Exportar calendario a Excel
+function exportCalendar() {
+  try {
+    // Preparar datos en formato tabla
+    let rows = [["Fecha", "Hora", "Título", "Categoría"]];
+    
+    Object.keys(events).forEach(date => {
+      events[date].forEach(event => {
+        rows.push([
+          date,
+          event.time || "00:00",
+          event.title,
+          event.category
+        ]);
+      });
+    });
+
+    // Crear libro y hoja de Excel
+    let wb = XLSX.utils.book_new();
+    let ws = XLSX.utils.aoa_to_sheet(rows);
+    XLSX.utils.book_append_sheet(wb, ws, "Eventos");
+
+    // Descargar archivo
+    XLSX.writeFile(wb, `calendario_${new Date().toISOString().split('T')[0]}.xlsx`);
+
+    showNotification('📤 Calendario exportado a Excel correctamente', 'success');
+  } catch (error) {
+    showNotification('❌ Error al exportar el calendario a Excel', 'error');
+  }
+}
 
     // Importar calendario
     function importCalendar() {
