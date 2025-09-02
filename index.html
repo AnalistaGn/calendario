@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendario Interactivo Avanzado</title>
+  <style>
+    :root {
+      --primary-color: #77c25c;
+      --dark-bg: #002338;
+      --darker-bg: #011c2d;
+      --day-bg: #004060;
+      --text-color: #ffffff;
+      --highlight-color: #ff9f43;
+      --event-color-1: #ff6b6b;
+      --event-color-2: #48dbfb;
+      --event-color-3: #feca57;
+      --event-color-4: #ff9ff3;
+      --success-color: #2ed573;
+      --warning-color: #ffa502;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, var(--dark-bg) 0%, var(--darker-bg) 100%);
+      color: var(--text-color);
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 100;
+      background-color: var(--primary-color);
+      color: var(--dark-bg);
+      border: none;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(119, 194, 92, 0.3);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.5rem;
+      transition: all 0.3s ease;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 16px rgba(119, 194, 92, 0.4);
+    }
+
+    .mascot {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      width: 100px;
+      height: 100px;
+      z-index: 99;
+      animation: float 3s ease-in-out infinite;
+      background: var(--primary-color);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      box-shadow: 0 4px 12px rgba(119, 194, 92, 0.3);
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+      100% { transform: translateY(0px); }
+    }
+
+    .calendar-container {
+      background: rgba(0, 35, 56, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 30px;
+      max-width: 900px;
+      margin: 120px auto 40px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      position: relative;
+      z-index: 2;
+      transition: all 0.3s ease;
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      color: var(--primary-color);
+    }
+
+    .calendar-header h2 {
+      font-size: 2rem;
+      margin: 0;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .calendar-header button {
+      background: var(--primary-color);
+      border: none;
+      color: var(--dark-bg);
+      font-size: 1.5em;
+      cursor: pointer;
+      padding: 10px 15px;
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      font-weight: bold;
+      box-shadow: 0 4px 8px rgba(119, 194, 92, 0.3);
+    }
+
+    .calendar-header button:hover {
+      background-color: var(--highlight-color);
+      transform: scale(1.1);
+      box-shadow: 0 6px 12px rgba(255, 159, 67, 0.4);
+    }
+
+    .view-toggle {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 25px;
+      gap: 10px;
+    }
+
+    .view-toggle button {
+      background: var(--darker-bg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-color);
+      padding: 12px 24px;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 500;
+    }
+
+    .view-toggle button.active {
+      background: linear-gradient(135deg, var(--primary-color), var(--highlight-color));
+      color: var(--dark-bg);
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(119, 194, 92, 0.3);
+    }
+
+    .view-toggle button:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    .day-name {
+      font-weight: bold;
+      text-align: center;
+      padding: 15px 5px;
+      color: var(--primary-color);
+      font-size: 1.1rem;
+      border-bottom: 2px solid var(--primary-color);
+    }
+
+    .day {
+      text-align: center;
+      padding: 20px 5px;
+      border-radius: 15px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: linear-gradient(135deg, var(--day-bg), rgba(0, 64, 96, 0.8));
+      position: relative;
+      overflow: hidden;
+      min-height: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-weight: 500;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .day:hover:not(.inactive) {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      background: linear-gradient(135deg, var(--primary-color), var(--highlight-color));
+      color: var(--dark-bg);
+    }
+
+    .day.active {
+      background: linear-gradient(135deg, var(--primary-color), var(--highlight-color));
+      color: var(--dark-bg);
+      font-weight: bold;
+      transform: scale(1.1);
+      box-shadow: 0 8px 20px rgba(119, 194, 92, 0.4);
+    }
+
+    .day.today {
+      border: 3px solid var(--highlight-color);
+      box-shadow: 0 0 15px rgba(255, 159, 67, 0.5);
+    }
+
+    .day.inactive {
+      color: rgba(255, 255, 255, 0.3);
+      background: rgba(0, 64, 96, 0.3);
+      cursor: not-allowed;
+    }
+
+    .event-dot-container {
+      position: absolute;
+      bottom: 8px;
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+      width: 100%;
+    }
+
+    .event-indicator {
+      height: 6px;
+      width: 6px;
+      border-radius: 50%;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .notes-section {
+      margin-top: 30px;
+      background: linear-gradient(135deg, var(--darker-bg), rgba(1, 28, 45, 0.8));
+      padding: 25px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.3s ease;
+    }
+
+    .notes-section h3 {
+      color: var(--primary-color);
+      margin-bottom: 20px;
+      font-size: 1.5rem;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .note-category {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .category-btn {
+      padding: 10px 20px;
+      border-radius: 20px;
+      border: none;
+      cursor: pointer;
+      opacity: 0.7;
+      transition: all 0.3s ease;
+      font-weight: 500;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .category-btn.active {
+      opacity: 1;
+      transform: scale(1.1);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .category-btn:nth-child(1) {
+      background: linear-gradient(135deg, var(--event-color-1), #ff8a80);
+      color: white;
+    }
+
+    .category-btn:nth-child(2) {
+      background: linear-gradient(135deg, var(--event-color-2), #74d0ed);
+      color: var(--dark-bg);
+    }
+
+    .category-btn:nth-child(3) {
+      background: linear-gradient(135deg, var(--event-color-3), #ffdc7a);
+      color: var(--dark-bg);
+    }
+
+    .category-btn:nth-child(4) {
+      background: linear-gradient(135deg, var(--event-color-4), #ffb3ff);
+      color: var(--dark-bg);
+    }
+
+    .note-input-container {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .notes textarea {
+      width: 100%;
+      height: 120px;
+      padding: 15px;
+      border-radius: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.95);
+      color: #333;
+      font-family: inherit;
+      font-size: 1rem;
+      resize: vertical;
+      transition: all 0.3s ease;
+    }
+
+    .notes textarea:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 15px rgba(119, 194, 92, 0.3);
+      transform: scale(1.02);
+    }
+
+    .notes-buttons {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .notes button {
+      padding: 12px 24px;
+      background: linear-gradient(135deg, var(--primary-color), var(--highlight-color));
+      border: none;
+      color: var(--dark-bg);
+      border-radius: 25px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(119, 194, 92, 0.3);
+    }
+
+    .notes button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(119, 194, 92, 0.4);
+    }
+
+    .notes button.secondary {
+      background: linear-gradient(135deg, var(--darker-bg), #2c3e50);
+      color: var(--text-color);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .notes button.danger {
+      background: linear-gradient(135deg, var(--event-color-1), #ff4757);
+      color: white;
+    }
+
+    .events-list {
+      margin-top: 25px;
+      max-height: 300px;
+      overflow-y: auto;
+      border-radius: 15px;
+      padding: 10px;
+    }
+
+    .events-list::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .events-list::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+    }
+
+    .events-list::-webkit-scrollbar-thumb {
+      background: var(--primary-color);
+      border-radius: 10px;
+    }
+
+    .event-item {
+      padding: 15px;
+      margin-bottom: 12px;
+      border-radius: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      animation: slideIn 0.5s ease;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+
+    .event-item:hover {
+      transform: translateX(5px);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .event-content {
+      flex-grow: 1;
+      margin-right: 15px;
+    }
+
+    .event-time {
+      font-size: 0.85rem;
+      opacity: 0.8;
+      margin-top: 5px;
+    }
+
+    .event-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .delete-btn, .edit-btn {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      font-size: 1.2rem;
+      padding: 8px;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .delete-btn:hover {
+      color: var(--event-color-1);
+      background: rgba(255, 107, 107, 0.2);
+      transform: scale(1.2);
+    }
+
+    .edit-btn:hover {
+      color: var(--primary-color);
+      background: rgba(119, 194, 92, 0.2);
+      transform: scale(1.2);
+    }
+
+    .year-view {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .month-card {
+      background: linear-gradient(135deg, var(--darker-bg), rgba(1, 28, 45, 0.8));
+      border-radius: 15px;
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .month-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+      border-color: var(--primary-color);
+    }
+
+    .month-card h3 {
+      text-align: center;
+      color: var(--primary-color);
+      margin-bottom: 15px;
+      font-size: 1.3rem;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      font-size: 0.8rem;
+      gap: 3px;
+    }
+
+    .mini-day {
+      text-align: center;
+      padding: 4px 2px;
+      border-radius: 4px;
+      transition: all 0.3s ease;
+    }
+
+    .mini-day.has-event {
+      background: var(--primary-color);
+      color: var(--dark-bg);
+      font-weight: bold;
+    }
+
+    .mini-day.today {
+      border: 1px solid var(--highlight-color);
+    }
+
+    .weather-widget {
+      background: linear-gradient(135deg, var(--primary-color), var(--highlight-color));
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 25px;
+      color: var(--dark-bg);
+      box-shadow: 0 8px 20px rgba(119, 194, 92, 0.3);
+      display: none;
+    }
+    
+    .weather-info {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 25px;
+    }
+    
+    .weather-icon {
+      font-size: 3rem;
+      animation: float 2s ease-in-out infinite;
+    }
+
+    .weather-data h4 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .weather-data p {
+      margin: 5px 0;
+      font-weight: 500;
+    }
+
+    /* Tema claro */
+    body.light-theme {
+      --dark-bg: #f8fafc;
+      --darker-bg: #e2e8f0;
+      --day-bg: #ffffff;
+      --text-color: #2d3748;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    }
+
+    /* Animaciones adicionales */
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .pulse {
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .shake {
+      animation: shake 0.5s ease;
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      backdrop-filter: blur(10px);
+    }
+
+    .modal-content {
+      background: var(--darker-bg);
+      padding: 30px;
+      border-radius: 20px;
+      max-width: 500px;
+      width: 90%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal h3 {
+      color: var(--primary-color);
+      margin-bottom: 20px;
+    }
+
+    .modal input, .modal textarea {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #333;
+      font-family: inherit;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 15px;
+      justify-content: flex-end;
+    }
+
+    .modal button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+    }
+
+    .modal .btn-primary {
+      background: var(--primary-color);
+      color: var(--dark-bg);
+    }
+
+    .modal .btn-secondary {
+      background: var(--darker-bg);
+      color: var(--text-color);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .calendar-container {
+        padding: 20px;
+        margin-top: 80px;
+      }
+      
+      .day {
+        padding: 15px 5px;
+        min-height: 30px;
+      }
+      
+      .calendar-header h2 {
+        font-size: 1.5rem;
+      }
+      
+      .notes-buttons {
+        flex-direction: column;
+      }
+      
+      .notes button {
+        width: 100%;
+      }
+    }
+
+    /* Notificaciones */
+    .notification {
+      position: fixed;
+      top: 90px;
+      right: 20px;
+      background: var(--success-color);
+      color: white;
+      padding: 15px 20px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(46, 213, 115, 0.3);
+      z-index: 1001;
+      opacity: 0;
+      transform: translateX(100%);
+      transition: all 0.3s ease;
+    }
+
+    .notification.show {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .notification.error {
+      background: var(--event-color-1);
+    }
+
+    .notification.warning {
+      background: var(--warning-color);
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle">🌓</button>
+  <div class="mascot">🗓️</div>
+
+  <!-- Modal para editar eventos -->
+  <div class="modal" id="editModal">
+    <div class="modal-content">
+      <h3>Editar Evento</h3>
+      <input type="text" id="editTitle" placeholder="Título del evento">
+      <textarea id="editDescription" placeholder="Descripción del evento" rows="3"></textarea>
+      <input type="time" id="editTime">
+      <div class="modal-buttons">
+        <button class="btn-secondary" onclick="closeEditModal()">Cancelar</button>
+        <button class="btn-primary" onclick="saveEditedEvent()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="calendar-container">
+    <!-- Widget del clima -->
+    <div class="weather-widget" id="weatherWidget">
+      <div class="weather-info">
+        <div class="weather-icon" id="weatherIcon">☀️</div>
+        <div class="weather-data">
+          <h4 id="weatherTemp">25°C</h4>
+          <p id="weatherCondition">Soleado</p>
+          <p id="weatherDetails">Humedad: 55% | Viento: 12 km/h</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alternar vistas -->
+    <div class="view-toggle">
+      <button id="monthViewBtn" class="active">Vista Mensual</button>
+      <button id="yearViewBtn">Vista Anual</button>
+    </div>
+    
+    <!-- Encabezado del calendario -->
+    <div class="calendar-header">
+      <button id="prevMonth">‹</button>
+      <h2 id="currentMonth"></h2>
+      <button id="nextMonth">›</button>
+    </div>
+    
+    <!-- Vista mensual -->
+    <div id="monthView">
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+    
+    <!-- Vista anual -->
+    <div id="yearView" style="display: none">
+      <div class="year-view" id="yearGrid"></div>
+    </div>
+
+    <!-- Sección de notas -->
+    <div class="notes-section">
+      <h3>📝 Eventos para: <span id="selectedDateDisplay"></span></h3>
+      
+      <!-- Categorías -->
+      <div class="note-category">
+        <button class="category-btn active" data-category="personal">👤 Personal</button>
+        <button class="category-btn" data-category="trabajo">💼 Trabajo</button>
+        <button class="category-btn" data-category="importante">⭐ Importante</button>
+        <button class="category-btn" data-category="recordatorio">🔔 Recordatorio</button>
+      </div>
+      
+      <!-- Área de entrada -->
+      <div class="note-input-container">
+        <textarea id="noteInput" placeholder="Escribe tu evento aquí..."></textarea>
+        <input type="time" id="eventTime" style="margin-top: 10px; padding: 10px; border: 2px solid rgba(255,255,255,0.1); border-radius: 10px; background: rgba(255,255,255,0.95); color: #333;">
+      </div>
+      
+      <!-- Botones -->
+      <div class="notes-buttons">
+        <button onclick="saveNote()">💾 Guardar Evento</button>
+        <button class="secondary" onclick="clearNote()">🗑️ Limpiar</button>
+        <button class="secondary" onclick="toggleWeather()">🌤️ Ver Clima</button>
+        <button class="secondary" onclick="searchEvents()">🔍 Buscar</button>
+        <button class="secondary" onclick="exportCalendar()">📤 Exportar</button>
+        <button class="secondary" onclick="importCalendar()">📥 Importar</button>
+      </div>
+
+      <!-- Lista de eventos -->
+      <div class="events-list" id="eventsList"></div>
+    </div>
+  </div>
+
+  <script>
+    // Variables globales
+    const currentMonthElement = document.getElementById('currentMonth');
+    const calendarGridElement = document.getElementById('calendarGrid');
+    const yearGridElement = document.getElementById('yearGrid');
+    const prevMonthButton = document.getElementById('prevMonth');
+    const nextMonthButton = document.getElementById('nextMonth');
+    const noteInput = document.getElementById('noteInput');
+    const eventTime = document.getElementById('eventTime');
+    const selectedDateDisplay = document.getElementById('selectedDateDisplay');
+    const eventsListElement = document.getElementById('eventsList');
+    const monthViewBtn = document.getElementById('monthViewBtn');
+    const yearViewBtn = document.getElementById('yearViewBtn');
+    const monthView = document.getElementById('monthView');
+    const yearView = document.getElementById('yearView');
+    const themeToggle = document.getElementById('themeToggle');
+    const weatherWidget = document.getElementById('weatherWidget');
+    
+    let currentDate = new Date();
+    let selectedDate = null;
+    let selectedCategory = 'personal';
+    let events = {}; // Almacenamiento en memoria
+    let editingEvent = null;
+    let isDarkTheme = true;
+
+    // Nombres en español
+    const monthNames = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+    const dayNames = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+    // Eventos de categorías
+    document.querySelectorAll('.category-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedCategory = btn.dataset.category;
+        if (selectedDate) {
+          showEventsForDate(selectedDate);
+        }
+      });
+    });
+
+    // Inicialización
+    function init() {
+      const today = new Date();
+      selectedDate = formatDate(today);
+      renderCalendar();
+      renderYearView();
+      showEventsForDate(selectedDate);
+      updateWeatherData();
+      
+      // Agregar algunos eventos de ejemplo
+      addSampleEvents();
+      
+      // Configurar fecha actual
+      eventTime.value = "09:00";
+    }
+
+    // Alternar vistas
+    monthViewBtn.addEventListener('click', () => {
+      monthViewBtn.classList.add('active');
+      yearViewBtn.classList.remove('active');
+      monthView.style.display = 'block';
+      yearView.style.display = 'none';
+    });
+
+    yearViewBtn.addEventListener('click', () => {
+      yearViewBtn.classList.add('active');
+      monthViewBtn.classList.remove('active');
+      monthView.style.display = 'none';
+      yearView.style.display = 'block';
+      renderYearView();
+    });
+
+    // Cambiar tema
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('light-theme');
+      isDarkTheme = !isDarkTheme;
+      themeToggle.textContent = isDarkTheme ? '🌓' : '🌙';
+      showNotification(isDarkTheme ? 'Tema oscuro activado' : 'Tema claro activado');
+    });
+
+    // Renderizar calendario mensual
+    function renderCalendar() {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      currentMonthElement.textContent = `${monthNames[month]} ${year}`;
+      calendarGridElement.innerHTML = '';
+
+      // Nombres de los días
+      dayNames.forEach(name => {
+        const dayNameElement = document.createElement('div');
+        dayNameElement.classList.add('day-name');
+        dayNameElement.textContent = name;
+        calendarGridElement.appendChild(dayNameElement);
+      });
+
+      // Días vacíos al inicio
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.classList.add('day', 'inactive');
+        calendarGridElement.appendChild(empty);
+      }
+
+      // Días del mes
+      for (let day = 1; day <= daysInMonth; day++) {
+        const cell = document.createElement('div');
+        cell.classList.add('day');
+        cell.textContent = day;
+        
+        const dateString = formatDate(new Date(year, month, day));
+        
+        // Verificar si es hoy
+        const today = new Date();
+        if (today.getDate() === day && today.getMonth() === month && today.getFullYear() === year) {
+          cell.classList.add('today');
+        }
+        
+        // Verificar si está seleccionado
+        if (selectedDate === dateString) {
+          cell.classList.add('active');
+        }
+        
+        // Verificar si tiene eventos
+        if (events[dateString] && events[dateString].length > 0) {
+          const dotContainer = document.createElement('div');
+          dotContainer.classList.add('event-dot-container');
+          
+          // Mostrar indicadores de categorías
+          const categories = new Set();
+          events[dateString].forEach(event => {
+            categories.add(event.category);
+          });
+          
+          categories.forEach(category => {
+            const dot = document.createElement('div');
+            dot.classList.add('event-indicator');
+            
+            switch(category) {
+              case 'personal':
+                dot.style.backgroundColor = 'var(--event-color-1)';
+                break;
+              case 'trabajo':
+                dot.style.backgroundColor = 'var(--event-color-2)';
+                break;
+              case 'importante':
+                dot.style.backgroundColor = 'var(--event-color-3)';
+                break;
+              case 'recordatorio':
+                dot.style.backgroundColor = 'var(--event-color-4)';
+                break;
+            }
+            
+            dotContainer.appendChild(dot);
+          });
+          
+          cell.appendChild(dotContainer);
+        }
+
+        cell.addEventListener('click', () => {
+          document.querySelectorAll('.day').forEach(d => d.classList.remove('active'));
+          cell.classList.add('active');
+          selectedDate = dateString;
+          selectedDateDisplay.textContent = formatDisplayDate(selectedDate);
+          showEventsForDate(selectedDate);
+        });
+
+        calendarGridElement.appendChild(cell);
+      }
+    }
+
+    // Vista año
+    function renderYearView() {
+      yearGridElement.innerHTML = '';
+      const year = currentDate.getFullYear();
+        
+      for (let m = 0; m < 12; m++) {
+        const monthCard = document.createElement('div');
+        monthCard.classList.add('month-card');
+        
+        const monthTitle = document.createElement('h3');
+        monthTitle.textContent = monthNames[m];
+        monthCard.appendChild(monthTitle);
+        
+        const miniGrid = document.createElement('div');
+        miniGrid.classList.add('mini-grid');
+        
+        // Primera fila - días
+        ['D', 'L', 'M', 'X', 'J', 'V', 'S'].forEach(day => {
+          const dayEl = document.createElement('div');
+          dayEl.textContent = day;
+          dayEl.style.fontWeight = 'bold';
+          dayEl.style.fontSize = '0.7rem';
+          miniGrid.appendChild(dayEl);
+        });
+        
+        // Calcular días
+        const firstDay = new Date(year, m, 1).getDay();
+        const daysInMonth = new Date(year, m + 1, 0).getDate();
+        const today = new Date();
+        
+        // Días vacíos al inicio
+        for (let i = 0; i < firstDay; i++) {
+          const empty = document.createElement('div');
+          empty.classList.add('mini-day', 'inactive');
+          miniGrid.appendChild(empty);
+        }
+        
+        // Días del mes
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dayEl = document.createElement('div');
+          dayEl.classList.add('mini-day');
+          dayEl.textContent = day;
+          
+          const dateString = formatDate(new Date(year, m, day));
+          
+          // Verificar si es hoy
+          if (today.getDate() === day && today.getMonth() === m && today.getFullYear() === year) {
+            dayEl.classList.add('today');
+          }
+          
+          // Verificar si tiene eventos
+          if (events[dateString] && events[dateString].length > 0) {
+            dayEl.classList.add('has-event');
+          }
+          
+          miniGrid.appendChild(dayEl);
+        }
+        
+        monthCard.appendChild(miniGrid);
+        
+        // Evento de clic en mes
+        monthCard.addEventListener('click', () => {
+          currentDate = new Date(year, m, 1);
+          renderCalendar();
+          monthViewBtn.click(); // Cambiar a vista mensual
+        });
+        
+        yearGridElement.appendChild(monthCard);
+      }
+    }
+
+    // Formato de fecha para almacenamiento YYYY-MM-DD
+    function formatDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    // Formato de fecha para mostrar
+    function formatDisplayDate(dateString) {
+      const [year, month, day] = dateString.split('-');
+      return `${day} de ${monthNames[parseInt(month) - 1]} de ${year}`;
+    }
+
+    // Mostrar eventos para una fecha
+    function showEventsForDate(dateString) {
+      selectedDateDisplay.textContent = formatDisplayDate(dateString);
+      renderEventsList(dateString);
+    }
+
+    // Guardar evento
+    function saveNote() {
+      const noteText = noteInput.value.trim();
+      const timeValue = eventTime.value;
+      
+      if (!selectedDate || !noteText) {
+        showNotification('Por favor, selecciona una fecha e ingresa un evento', 'error');
+        noteInput.classList.add('shake');
+        setTimeout(() => noteInput.classList.remove('shake'), 500);
+        return;
+      }
+      
+      if (!events[selectedDate]) {
+        events[selectedDate] = [];
+      }
+      
+      const newEvent = {
+        id: Date.now(),
+        title: noteText,
+        time: timeValue || '00:00',
+        category: selectedCategory,
+        timestamp: new Date().toISOString()
+      };
+      
+      events[selectedDate].push(newEvent);
+      
+      // Limpiar campos
+      noteInput.value = '';
+      eventTime.value = '09:00';
+      
+      // Actualizar vista
+      renderEventsList(selectedDate);
+      renderCalendar();
+      
+      // Mostrar confirmación
+      showNotification('¡Evento guardado correctamente!', 'success');
+    }
+
+    // Limpiar campos
+    function clearNote() {
+      noteInput.value = '';
+      eventTime.value = '09:00';
+      showNotification('Campos limpiados');
+    }
+
+    // Eliminar evento
+    function deleteEvent(dateString, eventId) {
+      if (events[dateString]) {
+        const eventIndex = events[dateString].findIndex(event => event.id === eventId);
+        if (eventIndex !== -1) {
+          const eventTitle = events[dateString][eventIndex].title;
+          events[dateString].splice(eventIndex, 1);
+          
+          if (events[dateString].length === 0) {
+            delete events[dateString];
+          }
+          
+          renderEventsList(dateString);
+          renderCalendar();
+          showNotification(`Evento "${eventTitle}" eliminado`, 'warning');
+        }
+      }
+    }
+
+    // Editar evento
+    function editEvent(dateString, eventId) {
+      const event = events[dateString]?.find(e => e.id === eventId);
+      if (!event) return;
+      
+      editingEvent = { dateString, eventId };
+      
+      document.getElementById('editTitle').value = event.title;
+      document.getElementById('editDescription').value = event.description || '';
+      document.getElementById('editTime').value = event.time;
+      
+      document.getElementById('editModal').style.display = 'flex';
+    }
+
+    // Cerrar modal de edición
+    function closeEditModal() {
+      document.getElementById('editModal').style.display = 'none';
+      editingEvent = null;
+    }
+
+    // Guardar evento editado
+    function saveEditedEvent() {
+      if (!editingEvent) return;
+      
+      const { dateString, eventId } = editingEvent;
+      const event = events[dateString]?.find(e => e.id === eventId);
+      
+      if (event) {
+        event.title = document.getElementById('editTitle').value.trim();
+        event.description = document.getElementById('editDescription').value.trim();
+        event.time = document.getElementById('editTime').value;
+        
+        renderEventsList(dateString);
+        renderCalendar();
+        closeEditModal();
+        showNotification('Evento actualizado correctamente', 'success');
+      }
+    }
+
+    // Mostrar lista de eventos
+    function renderEventsList(dateString) {
+      eventsListElement.innerHTML = '';
+      
+      if (!events[dateString] || events[dateString].length === 0) {
+        eventsListElement.innerHTML = '<p style="text-align: center; opacity: 0.7; margin: 20px 0;">📅 No hay eventos para este día</p>';
+        return;
+      }
+      
+      // Filtrar por categoría si no es "todos"
+      let filteredEvents = events[dateString];
+      
+      // Ordenar eventos por hora
+      filteredEvents.sort((a, b) => {
+        const timeA = a.time || '00:00';
+        const timeB = b.time || '00:00';
+        return timeA.localeCompare(timeB);
+      });
+      
+      filteredEvents.forEach(event => {
+        const eventItem = document.createElement('div');
+        eventItem.classList.add('event-item');
+        
+        // Color según categoría
+        const categoryColors = {
+          'personal': 'linear-gradient(135deg, var(--event-color-1), #ff8a80)',
+          'trabajo': 'linear-gradient(135deg, var(--event-color-2), #74d0ed)',
+          'importante': 'linear-gradient(135deg, var(--event-color-3), #ffdc7a)',
+          'recordatorio': 'linear-gradient(135deg, var(--event-color-4), #ffb3ff)'
+        };
+        
+        eventItem.style.background = categoryColors[event.category] || categoryColors['personal'];
+        eventItem.style.color = event.category === 'personal' ? 'white' : 'var(--dark-bg)';
+        
+        const eventContent = document.createElement('div');
+        eventContent.classList.add('event-content');
+        eventContent.innerHTML = `
+          <div style="font-weight: bold; margin-bottom: 5px;">${event.title}</div>
+          <div class="event-time">🕒 ${event.time}</div>
+        `;
+        
+        const eventActions = document.createElement('div');
+        eventActions.classList.add('event-actions');
+        
+        const editButton = document.createElement('button');
+        editButton.classList.add('edit-btn');
+        editButton.innerHTML = '✏️';
+        editButton.title = 'Editar evento';
+        editButton.addEventListener('click', () => editEvent(dateString, event.id));
+        
+        const deleteButton = document.createElement('button');
+        deleteButton.classList.add('delete-btn');
+        deleteButton.innerHTML = '🗑️';
+        deleteButton.title = 'Eliminar evento';
+        deleteButton.addEventListener('click', () => {
+          if (confirm(`¿Estás seguro de que quieres eliminar "${event.title}"?`)) {
+            deleteEvent(dateString, event.id);
+          }
+        });
+        
+        eventActions.appendChild(editButton);
+        eventActions.appendChild(deleteButton);
+        eventItem.appendChild(eventContent);
+        eventItem.appendChild(eventActions);
+        eventsListElement.appendChild(eventItem);
+      });
+    }
+
+    // Buscar eventos
+    function searchEvents() {
+      const searchTerm = prompt('🔍 Buscar eventos (ingresa una palabra clave):');
+      if (!searchTerm || searchTerm.trim() === '') return;
+      
+      const results = [];
+      const term = searchTerm.toLowerCase().trim();
+      
+      // Buscar en todos los eventos
+      Object.keys(events).forEach(dateString => {
+        events[dateString].forEach(event => {
+          if (event.title.toLowerCase().includes(term)) {
+            results.push({
+              date: dateString,
+              event
+            });
+          }
+        });
+      });
+      
+      // Mostrar resultados
+      if (results.length === 0) {
+        showNotification('No se encontraron eventos con ese término', 'warning');
+        return;
+      }
+      
+      let resultsText = `📋 Se encontraron ${results.length} evento(s):\n\n`;
+      results.forEach((result, index) => {
+        resultsText += `${index + 1}. ${formatDisplayDate(result.date)} - ${result.event.time}\n   "${result.event.title}"\n\n`;
+      });
+      
+      alert(resultsText);
+      
+      // Ir a la primera fecha encontrada
+      if (results.length > 0) {
+        const firstResult = results[0];
+        const [year, month, day] = firstResult.date.split('-');
+        
+        currentDate = new Date(parseInt(year), parseInt(month) - 1, 1);
+        renderCalendar();
+        
+        selectedDate = firstResult.date;
+        showEventsForDate(selectedDate);
+        showNotification(`Mostrando eventos para ${formatDisplayDate(selectedDate)}`);
+      }
+    }
+
+    // Exportar calendario
+    function exportCalendar() {
+      try {
+        const data = {
+          events: events,
+          exportDate: new Date().toISOString(),
+          version: '1.0'
+        };
+        
+        const jsonString = JSON.stringify(data, null, 2);
+        const blob = new Blob([jsonString], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `calendario_${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        showNotification('📤 Calendario exportado correctamente', 'success');
+      } catch (error) {
+        showNotification('Error al exportar el calendario', 'error');
+      }
+    }
+
+    // Importar calendario
+    function importCalendar() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json';
+      
+      input.onchange = e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = event => {
+          try {
+            const importedData = JSON.parse(event.target.result);
+            
+            // Verificar formato
+            if (importedData.events) {
+              // Combinar eventos existentes con importados
+              Object.keys(importedData.events).forEach(dateString => {
+                if (!events[dateString]) {
+                  events[dateString] = [];
+                }
+                events[dateString] = events[dateString].concat(importedData.events[dateString]);
+              });
+            } else {
+              // Formato anterior
+              events = { ...events, ...importedData };
+            }
+            
+            renderCalendar();
+            if (selectedDate) {
+              renderEventsList(selectedDate);
+            }
+            showNotification('📥 Calendario importado correctamente', 'success');
+          } catch (error) {
+            showNotification('❌ Error al importar: archivo inválido', 'error');
+          }
+        };
+        reader.readAsText(file);
+      };
+      
+      input.click();
+    }
+
+    // Toggle widget del clima
+    function toggleWeather() {
+      const isVisible = weatherWidget.style.display !== 'none';
+      weatherWidget.style.display = isVisible ? 'none' : 'block';
+      
+      if (!isVisible) {
+        updateWeatherData();
+        showNotification('🌤️ Widget del clima activado');
+      } else {
+        showNotification('Widget del clima desactivado');
+      }
+    }
+
+    // Actualizar datos del clima (simulado)
+    function updateWeatherData() {
+      const weatherConditions = [
+        { icon: '☀️', condition: 'Soleado', temp: [20, 30] },
+        { icon: '⛅', condition: 'Parcialmente nublado', temp: [18, 25] },
+        { icon: '☁️', condition: 'Nublado', temp: [15, 22] },
+        { icon: '🌧️', condition: 'Lluvia ligera', temp: [12, 18] },
+        { icon: '⛈️', condition: 'Tormenta', temp: [10, 16] },
+        { icon: '🌤️', condition: 'Mayormente soleado', temp: [22, 28] }
+      ];
+      
+      const randomWeather = weatherConditions[Math.floor(Math.random() * weatherConditions.length)];
+      const temperature = Math.floor(Math.random() * (randomWeather.temp[1] - randomWeather.temp[0] + 1)) + randomWeather.temp[0];
+      const humidity = Math.floor(Math.random() * 40) + 40; // 40-80%
+      const windSpeed = Math.floor(Math.random() * 25) + 5; // 5-30 km/h
+      
+      document.getElementById('weatherIcon').textContent = randomWeather.icon;
+      document.getElementById('weatherTemp').textContent = `${temperature}°C`;
+      document.getElementById('weatherCondition').textContent = randomWeather.condition;
+      document.getElementById('weatherDetails').textContent = `Humedad: ${humidity}% | Viento: ${windSpeed} km/h`;
+    }
+
+    // Sistema de notificaciones
+    function showNotification(message, type = 'success') {
+      // Eliminar notificaciones existentes
+      document.querySelectorAll('.notification').forEach(n => n.remove());
+      
+      const notification = document.createElement('div');
+      notification.classList.add('notification');
+      if (type === 'error') notification.classList.add('error');
+      if (type === 'warning') notification.classList.add('warning');
+      
+      notification.textContent = message;
+      document.body.appendChild(notification);
+      
+      // Mostrar notificación
+      setTimeout(() => notification.classList.add('show'), 100);
+      
+      // Ocultar después de 3 segundos
+      setTimeout(() => {
+        notification.classList.remove('show');
+        setTimeout(() => notification.remove(), 300);
+      }, 3000);
+    }
+
+    // Agregar eventos de ejemplo
+    function addSampleEvents() {
+      const today = new Date();
+      const todayStr = formatDate(today);
+      
+      // Eventos para hoy
+      events[todayStr] = [
+        {
+          id: 1,
+          title: 'Reunión de equipo',
+          time: '09:00',
+          category: 'trabajo',
+          timestamp: new Date().toISOString()
+        },
+        {
+          id: 2,
+          title: 'Almuerzo con familia',
+          time: '13:00',
+          category: 'personal',
+          timestamp: new Date().toISOString()
+        }
+      ];
+      
+      // Evento para mañana
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowStr = formatDate(tomorrow);
+      
+      events[tomorrowStr] = [
+        {
+          id: 3,
+          title: 'Recordatorio: Pagar facturas',
+          time: '10:00',
+          category: 'importante',
+          timestamp: new Date().toISOString()
+        }
+      ];
+      
+      // Evento para la próxima semana
+      const nextWeek = new Date(today);
+      nextWeek.setDate(nextWeek.getDate() + 7);
+      const nextWeekStr = formatDate(nextWeek);
+      
+      events[nextWeekStr] = [
+        {
+          id: 4,
+          title: 'Cita médica',
+          time: '15:30',
+          category: 'recordatorio',
+          timestamp: new Date().toISOString()
+        }
+      ];
+    }
+
+    // Navegación de meses
+    prevMonthButton.addEventListener('click', () => {
+      currentDate.setMonth(currentDate.getMonth() - 1);
+      renderCalendar();
+      showNotification(`📅 ${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`);
+    });
+
+    nextMonthButton.addEventListener('click', () => {
+      currentDate.setMonth(currentDate.getMonth() + 1);
+      renderCalendar();
+      showNotification(`📅 ${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`);
+    });
+
+    // Atajos de teclado
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey) {
+        switch(e.key) {
+          case 's':
+            e.preventDefault();
+            saveNote();
+            break;
+          case 'ArrowLeft':
+            e.preventDefault();
+            prevMonthButton.click();
+            break;
+          case 'ArrowRight':
+            e.preventDefault();
+            nextMonthButton.click();
+            break;
+          case 'f':
+            e.preventDefault();
+            searchEvents();
+            break;
+        }
+      }
+      
+      // Escape para cerrar modal
+      if (e.key === 'Escape') {
+        closeEditModal();
+      }
+    });
+
+    // Cerrar modal al hacer clic fuera
+    document.getElementById('editModal').addEventListener('click', e => {
+      if (e.target.id === 'editModal') {
+        closeEditModal();
+      }
+    });
+
+    // Inicializar la aplicación
+    window.addEventListener('load', () => {
+      init();
+      showNotification('🗓️ ¡Calendario cargado correctamente!', 'success');
+    });
+
+    // Actualizar clima cada 30 minutos
+    setInterval(updateWeatherData, 1800000);
+  </script>
+</body>
+</html>
